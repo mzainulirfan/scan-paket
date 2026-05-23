@@ -5,105 +5,710 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>PackageCounter - Scan & Count Resi</title>
-    <!-- Tailwind via CDN (suitable for prototyping) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            ink: '#102033',
+                            ocean: '#0f6cbd',
+                            aqua: '#16a5c9',
+                            mint: '#d9f4ec',
+                            sand: '#f4efe6'
+                        }
+                    },
+                    boxShadow: {
+                        soft: '0 18px 44px rgba(16, 32, 51, 0.12)'
+                    }
+                }
+            }
+        };
+    </script>
     <style>
-        /* Small helper for video container to keep aspect ratio */
-        .scanner-frame {
-            width: 100%;
-            max-height: 20vh;
-            height: 20vh;
+        :root {
+            color-scheme: light;
         }
 
-        .toast-enter {
-            transform: translateY(-8px);
-            opacity: 0;
+        html {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at top left, rgba(22, 165, 201, 0.18), transparent 28%),
+                radial-gradient(circle at top right, rgba(15, 108, 189, 0.15), transparent 24%),
+                linear-gradient(180deg, #f8fbfd 0%, #eef4f8 52%, #f6efe5 100%);
+            transition: background 180ms ease, color 180ms ease;
+        }
+
+        body.theme-dark {
+            color-scheme: dark;
+            background:
+                radial-gradient(circle at top left, rgba(34, 197, 94, 0.10), transparent 28%),
+                radial-gradient(circle at top right, rgba(14, 165, 233, 0.12), transparent 24%),
+                linear-gradient(180deg, #07111f 0%, #0b1728 56%, #111c2d 100%);
+        }
+
+        body.theme-dark #topGlow {
+            background: linear-gradient(180deg, rgba(14, 165, 233, 0.18) 0%, rgba(14, 165, 233, 0) 100%);
+        }
+
+        .scanner-frame {
+            width: 100%;
+            aspect-ratio: 1 / 0.92;
+            max-height: 26vh;
+        }
+
+        .scanner-grid::before {
+            content: '';
+            position: absolute;
+            inset: 16px;
+            border-radius: 20px;
+            border: 2px dashed rgba(255, 255, 255, 0.28);
+            pointer-events: none;
+        }
+
+        .scanner-grid::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 26%;
+            width: 72%;
+            height: 3px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, transparent, rgba(110, 231, 183, 0.35), rgba(52, 211, 153, 0.98), rgba(110, 231, 183, 0.35), transparent);
+            transform: translate(-50%, 0);
+            box-shadow:
+                0 0 24px rgba(52, 211, 153, 0.7),
+                0 0 44px rgba(45, 212, 191, 0.28);
+            animation: scan-line 2s linear infinite;
+            will-change: transform, opacity;
+            pointer-events: none;
+        }
+
+        .scanner-grid .scanner-beam {
+            position: absolute;
+            left: 18%;
+            right: 18%;
+            top: 16%;
+            height: 22%;
+            border-radius: 999px;
+            background: linear-gradient(180deg, transparent, rgba(16, 185, 129, 0.08), rgba(16, 185, 129, 0.2), transparent);
+            filter: blur(12px);
+            animation: scan-beam 2s linear infinite;
+            will-change: transform, opacity;
+            pointer-events: none;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.74);
+            backdrop-filter: blur(14px);
+        }
+
+        body.theme-dark {
+            color: #e2e8f0;
+        }
+
+        body.theme-dark header {
+            background: rgba(7, 17, 31, 0.82) !important;
+            border-color: rgba(148, 163, 184, 0.14) !important;
+        }
+
+        body.theme-dark .glass-panel {
+            background: rgba(9, 16, 30, 0.78);
+            border-color: rgba(148, 163, 184, 0.14) !important;
+            box-shadow: 0 18px 44px rgba(2, 6, 23, 0.34);
+        }
+
+        body.theme-dark #btnThemeToggle,
+        body.theme-dark #btnToggleDebug,
+        body.theme-dark #btnToggleAllSessions,
+        body.theme-dark #btnRenameSession,
+        body.theme-dark #btnDownloadTXT,
+        body.theme-dark #btnDownloadCSV,
+        body.theme-dark #btnCopySummary,
+        body.theme-dark #btnCopyResi,
+        body.theme-dark #btnShowMoreItems,
+        body.theme-dark #btnCancelReset,
+        body.theme-dark #btnCancelWA,
+        body.theme-dark #btnCancelRenameSession,
+        body.theme-dark #btnCameraRecover,
+        body.theme-dark #sessionSelect,
+        body.theme-dark #searchResiInput,
+        body.theme-dark #renameSessionInput {
+            background: rgba(15, 23, 42, 0.92) !important;
+            color: #e2e8f0 !important;
+            border-color: rgba(148, 163, 184, 0.16) !important;
+        }
+
+        body.theme-dark #btnToggleScan {
+            background: rgba(51, 65, 85, 0.92) !important;
+            color: #e2e8f0 !important;
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+
+        body.theme-dark #btnToggleScan.bg-emerald-600 {
+            background: rgb(5 150 105) !important;
+            color: #ffffff !important;
+            border-color: transparent !important;
+        }
+
+        body.theme-dark #btnDeleteSession {
+            background: rgba(76, 5, 25, 0.78) !important;
+            color: #fecdd3 !important;
+            border-color: rgba(251, 113, 133, 0.22) !important;
+        }
+
+        body.theme-dark .text-brand-ink,
+        body.theme-dark #sessionMetaLabel,
+        body.theme-dark #itemsCountLabel,
+        body.theme-dark #totalCount,
+        body.theme-dark #countShopee,
+        body.theme-dark #countJNE,
+        body.theme-dark #countJNT,
+        body.theme-dark #countOther,
+        body.theme-dark #itemsCountLabelBadge,
+        body.theme-dark #debugMode,
+        body.theme-dark #debugScanStatus,
+        body.theme-dark #debugCandidate,
+        body.theme-dark #debugRejectReason,
+        body.theme-dark #debugPending,
+        body.theme-dark #debugTotalScans,
+        body.theme-dark #debugRejectCounts,
+        body.theme-dark #debugLastAccepted,
+        body.theme-dark #debugConflictSessions,
+        body.theme-dark #debugEventLog {
+            color: #e2e8f0 !important;
+        }
+
+        body.theme-dark [class*="text-slate-600"] {
+            color: #cbd5e1 !important;
+        }
+
+        body.theme-dark [class*="text-slate-500"],
+        body.theme-dark [class*="text-slate-400"] {
+            color: #94a3b8 !important;
+        }
+
+        body.theme-dark [class*="text-brand-ocean/70"] {
+            color: rgba(125, 211, 252, 0.82) !important;
+        }
+
+        body.theme-dark [class*="bg-slate-100"] {
+            background: rgba(30, 41, 59, 0.88) !important;
+        }
+
+        body.theme-dark [class*="bg-white"] {
+            background: rgba(15, 23, 42, 0.92) !important;
+        }
+
+        body.theme-dark [class*="border-slate-200"],
+        body.theme-dark [class*="border-slate-300"],
+        body.theme-dark [class*="border-white/70"] {
+            border-color: rgba(148, 163, 184, 0.16) !important;
+        }
+
+        body.theme-dark input,
+        body.theme-dark select {
+            color: #e2e8f0 !important;
+        }
+
+        body.theme-dark input::placeholder {
+            color: #64748b !important;
+        }
+
+        body.theme-dark #emptyState,
+        body.theme-dark #debugPanel,
+        body.theme-dark #cameraStateBanner,
+        body.theme-dark #itemsCountLabelBadge {
+            box-shadow: none;
+        }
+
+        body.theme-dark #resetModal>div,
+        body.theme-dark #waModal>div,
+        body.theme-dark #renameSessionModal>div {
+            background: rgba(9, 16, 30, 0.98) !important;
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            color: #e2e8f0 !important;
+        }
+
+        body.theme-dark #waModal .bg-slate-50 {
+            background: rgba(15, 23, 42, 0.92) !important;
+        }
+
+        body.theme-dark #waModal .bg-white {
+            background: rgba(30, 41, 59, 0.92) !important;
+        }
+
+        body.theme-dark #waModal .text-emerald-600 {
+            color: #6ee7b7 !important;
+        }
+
+        body.theme-dark #waModal #waModalFileInfo,
+        body.theme-dark #waModal .text-slate-500,
+        body.theme-dark #waModal .text-slate-600,
+        body.theme-dark #resetModal .text-slate-500,
+        body.theme-dark #renameSessionModal .text-slate-500 {
+            color: #94a3b8 !important;
+        }
+
+        body.theme-dark #waModalTotal,
+        body.theme-dark #waModalShopee,
+        body.theme-dark #waModalJNE,
+        body.theme-dark #waModalJNT,
+        body.theme-dark #waModalOther {
+            color: #f8fafc !important;
+        }
+
+        body.theme-dark .scan-item-card {
+            background: rgba(15, 23, 42, 0.92) !important;
+            border-color: rgba(148, 163, 184, 0.16) !important;
+        }
+
+        body.theme-dark .scan-item-card-latest {
+            background: rgba(10, 37, 64, 0.92) !important;
+            border-color: rgba(56, 189, 248, 0.22) !important;
+            box-shadow: none !important;
+        }
+
+        body.theme-dark .scan-item-meta {
+            color: #94a3b8 !important;
+        }
+
+        body.theme-dark .scan-item-status {
+            background: rgba(30, 41, 59, 0.92) !important;
+            color: #cbd5e1 !important;
+            border-color: rgba(148, 163, 184, 0.16) !important;
+        }
+
+        body.theme-dark .scan-item-status-latest {
+            background: rgba(6, 95, 70, 0.24) !important;
+            color: #a7f3d0 !important;
+            border-color: rgba(16, 185, 129, 0.22) !important;
+        }
+
+        body.theme-dark .scan-item-badge-latest {
+            background: rgba(6, 95, 70, 0.24) !important;
+            color: #a7f3d0 !important;
+            border-color: rgba(16, 185, 129, 0.22) !important;
+        }
+
+        body.theme-dark .scan-item-badge-conflict {
+            background: rgba(120, 53, 15, 0.28) !important;
+            color: #fde68a !important;
+            border-color: rgba(245, 158, 11, 0.24) !important;
+        }
+
+        body.theme-dark .scan-item-conflict-note {
+            color: #fcd34d !important;
+        }
+
+        body.theme-dark .debug-tile {
+            background: rgba(30, 41, 59, 0.88) !important;
+        }
+
+        body.theme-dark .modal-surface {
+            background: rgba(9, 16, 30, 0.98) !important;
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            color: #e2e8f0 !important;
+        }
+
+        body.theme-dark .wa-summary-card {
+            background: rgba(15, 23, 42, 0.92) !important;
+            color: #cbd5e1 !important;
+        }
+
+        body.theme-dark .wa-summary-chip {
+            background: rgba(30, 41, 59, 0.92) !important;
+            color: #e2e8f0 !important;
+        }
+
+        body.theme-dark .scanner-grid::before {
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        @keyframes scan-line {
+            0% {
+                transform: translate(-50%, -32px);
+                opacity: 0.45;
+            }
+
+            50% {
+                transform: translate(-50%, 0);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(-50%, 32px);
+                opacity: 0.45;
+            }
+        }
+
+        @keyframes scan-beam {
+            0% {
+                transform: translateY(-32px);
+                opacity: 0.18;
+            }
+
+            50% {
+                transform: translateY(0);
+                opacity: 0.42;
+            }
+
+            100% {
+                transform: translateY(32px);
+                opacity: 0.18;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .scanner-grid::after,
+            .scanner-grid .scanner-beam {
+                animation: none;
+            }
         }
     </style>
 </head>
 
-<body class="bg-gray-50 min-h-screen text-gray-800">
+<body class="theme-light text-slate-800">
+    <div id="topGlow" class="fixed inset-x-0 top-0 z-0 h-52 bg-gradient-to-b from-brand-ocean/15 to-transparent"></div>
 
-    <header class="fixed top-0 left-0 right-0 bg-blue-600 text-white z-30">
-        <div class="max-w-md mx-auto flex items-center justify-between p-3">
-            <div class="flex items-center gap-2">
-                <span class="text-xl">📦</span>
-                <h1 class="text-lg font-semibold">PackageCounter</h1>
+    <header class="sticky top-0 z-30 border-b border-white/70 bg-white/78 px-4 py-3 backdrop-blur-xl">
+        <div class="mx-auto flex max-w-md items-center gap-3 text-brand-ink">
+            <div class="min-w-0 flex items-center gap-3">
+                <div
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-ink text-lg text-white shadow-sm shadow-brand-ink/20">
+                    📦
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-[0.28em] text-brand-ocean/70">Fulfillment Mobile</p>
+                    <h1 class="truncate text-base font-extrabold leading-tight">PackageCounter</h1>
+                </div>
             </div>
-            <div id="statusIndicator" class="text-sm">Menunggu</div>
+            <button id="btnThemeToggle" type="button"
+                class="ml-auto flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-sm font-bold text-brand-ink transition active:scale-[0.99]"
+                aria-label="Aktifkan dark mode">☾</button>
         </div>
     </header>
 
-    <main class="pt-20 pb-28 px-4 max-w-full sm:max-w-md mx-auto">
-
-        <!-- Scanner Frame -->
-        <section class="mb-6">
-            <div class="border-2 border-dashed border-gray-300 rounded-lg overflow-hidden bg-black scanner-frame">
-                <video id="video" class="w-full h-full object-cover" playsinline></video>
+    <main class="relative z-10 mx-auto max-w-md px-4 pb-36 pt-4">
+        <section class="mb-3">
+            <div class="glass-panel overflow-hidden rounded-[30px] border border-white/70 p-3 shadow-soft">
+                <div
+                    class="scanner-grid scanner-frame relative overflow-hidden rounded-[24px] bg-slate-950 ring-1 ring-white/10">
+                    <video id="video" class="h-full w-full object-cover opacity-90" playsinline></video>
+                    <div class="scanner-beam"></div>
+                    <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/5 via-transparent to-slate-950/30"></div>
+                    <div class="pointer-events-none absolute inset-x-0 bottom-0 p-4 text-white">
+                        <div
+                            class="flex items-center justify-between gap-3 rounded-2xl bg-slate-950/55 px-3 py-2 backdrop-blur-sm">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-cyan-200">Area Scan
+                                </p>
+                                <p class="text-xs font-semibold">Arahkan barcode resi ke dalam frame</p>
+                            </div>
+                            <div
+                                class="flex items-center gap-2 rounded-full border border-white/10 bg-slate-950/30 px-2.5 py-1 backdrop-blur-sm">
+                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_12px_rgba(110,231,183,0.75)]"></span>
+                                <div id="statusIndicator" class="text-[10px] font-semibold tracking-[0.02em] text-white/90">Menunggu</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <canvas id="canvas" class="hidden"></canvas>
+                <div class="mt-2 flex items-center justify-between gap-3">
+                    <div id="toastContainer" class="min-w-0 flex-1"></div>
+                    <div class="flex shrink-0 gap-2">
+                        <button id="btnToggleDebug"
+                            class="min-h-11 rounded-2xl border border-brand-ocean/15 bg-white px-3 py-2 text-[11px] font-bold text-brand-ocean transition active:scale-[0.99]">Debug</button>
+                        <button id="btnToggleScan"
+                            class="min-h-11 rounded-2xl bg-brand-sand px-3 py-2 text-[11px] font-bold text-brand-ink transition active:scale-[0.99]">Pause</button>
+                    </div>
+                </div>
+                <div id="cameraStateBanner"
+                    class="mt-3 hidden rounded-[20px] border px-3 py-3 text-xs leading-relaxed">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p id="cameraStateTitle" class="font-bold">Status kamera</p>
+                            <p id="cameraStateText" class="mt-1 text-slate-600">-</p>
+                        </div>
+                        <button id="btnCameraRecover" type="button"
+                            class="hidden min-h-10 shrink-0 rounded-2xl bg-white px-3 py-2 text-[11px] font-bold text-brand-ink ring-1 ring-slate-200 transition active:scale-[0.99]">Coba Lagi</button>
+                    </div>
+                </div>
+                <div id="debugPanel"
+                    class="mt-3 hidden rounded-[22px] border border-slate-200 bg-white/80 p-3 text-xs text-slate-600">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="debug-tile rounded-2xl bg-slate-100 px-3 py-2">
+                            <p class="font-bold text-slate-500">Mode</p>
+                            <p id="debugMode" class="mt-1 font-semibold text-brand-ink">-</p>
+                        </div>
+                        <div class="debug-tile rounded-2xl bg-slate-100 px-3 py-2">
+                            <p class="font-bold text-slate-500">Status scan</p>
+                            <p id="debugScanStatus" class="mt-1 font-semibold text-brand-ink">-</p>
+                        </div>
+                        <div class="debug-tile rounded-2xl bg-slate-100 px-3 py-2">
+                            <p class="font-bold text-slate-500">Kandidat</p>
+                            <p id="debugCandidate" class="mt-1 font-semibold text-brand-ink break-words">-</p>
+                        </div>
+                        <div class="debug-tile rounded-2xl bg-slate-100 px-3 py-2">
+                            <p class="font-bold text-slate-500">Ditolak karena</p>
+                            <p id="debugRejectReason" class="mt-1 font-semibold text-brand-ink break-words">-</p>
+                        </div>
+                        <div class="debug-tile rounded-2xl bg-slate-100 px-3 py-2">
+                            <p class="font-bold text-slate-500">Pending</p>
+                            <p id="debugPending" class="mt-1 font-semibold text-brand-ink break-words">-</p>
+                        </div>
+                        <div class="debug-tile rounded-2xl bg-slate-100 px-3 py-2">
+                            <p class="font-bold text-slate-500">Total scan</p>
+                            <p id="debugTotalScans" class="mt-1 font-semibold text-brand-ink">0</p>
+                        </div>
+                    </div>
+                    <div class="mt-2 grid grid-cols-2 gap-2">
+                        <div class="debug-tile rounded-2xl bg-slate-100 px-3 py-2">
+                            <p class="font-bold text-slate-500">Reject counter</p>
+                            <p id="debugRejectCounts" class="mt-1 font-semibold text-brand-ink break-words">-</p>
+                        </div>
+                        <div class="debug-tile rounded-2xl bg-slate-100 px-3 py-2">
+                            <p class="font-bold text-slate-500">Resi diterima</p>
+                            <p id="debugLastAccepted" class="mt-1 font-semibold text-brand-ink break-words">-</p>
+                        </div>
+                    </div>
+                    <div class="debug-tile mt-2 rounded-2xl bg-slate-100 px-3 py-2">
+                        <p class="font-bold text-slate-500">Bentrok sesi</p>
+                        <p id="debugConflictSessions" class="mt-1 font-semibold text-brand-ink break-words">-</p>
+                    </div>
+                    <div class="debug-tile mt-2 rounded-2xl bg-slate-100 px-3 py-2">
+                        <p class="font-bold text-slate-500">5 event terakhir</p>
+                        <div id="debugEventLog" class="mt-2 space-y-1 text-[11px] leading-relaxed text-brand-ink">-</div>
+                    </div>
+                </div>
             </div>
-            <p class="text-center text-gray-600 text-sm mt-2">Arahkan barcode resi ke area scan</p>
-            <p id="cameraHint" class="text-center text-xs text-gray-400 mt-1">Menggunakan kamera belakang</p>
         </section>
 
-        <!-- Notification container (portal) -->
-        <div id="toastContainer" class="fixed left-4 right-4 top-24 max-w-md mx-auto z-40 pointer-events-none"></div>
-
-        <!-- Statistics -->
-        <section class="mb-6 bg-white rounded-lg shadow p-4">
-            <div class="text-center mb-4">
-                <p class="text-gray-600 text-sm">Total Paket</p>
-                <p id="totalCount" class="text-4xl font-bold text-blue-600">0</p>
-            </div>
-            <div class="grid grid-cols-2 gap-2 text-center text-sm">
-                <div class="p-2">
-                    <p class="text-gray-600">Shopee</p>
-                    <p id="countShopee" class="text-lg font-semibold">0</p>
+        <section class="mb-5">
+            <div class="glass-panel rounded-[26px] border border-white/70 p-4 shadow-soft">
+                <div class="flex items-end justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Total Paket</p>
+                        <p id="totalCount" class="mt-1 text-4xl font-extrabold leading-none text-brand-ink">0</p>
+                    </div>
+                    <p class="pb-1 text-xs font-semibold text-slate-400">Sesi aktif</p>
                 </div>
-                <div class="p-2">
-                    <p class="text-gray-600">JNE</p>
-                    <p id="countJNE" class="text-lg font-semibold">0</p>
-                </div>
-                <div class="p-2">
-                    <p class="text-gray-600">J&T</p>
-                    <p id="countJNT" class="text-lg font-semibold">0</p>
-                </div>
-                <div class="p-2">
-                    <p class="text-gray-600">Lainnya</p>
-                    <p id="countOther" class="text-lg font-semibold">0</p>
+                <div class="mt-4 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+                    <div class="rounded-2xl bg-slate-100 px-3 py-3">
+                        <p class="text-slate-500">Shopee</p>
+                        <p id="countShopee" class="mt-1.5 text-base font-extrabold text-brand-ink">0</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-100 px-3 py-3">
+                        <p class="text-slate-500">JNE</p>
+                        <p id="countJNE" class="mt-1.5 text-base font-extrabold text-brand-ink">0</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-100 px-3 py-3">
+                        <p class="text-slate-500">J&amp;T</p>
+                        <p id="countJNT" class="mt-1.5 text-base font-extrabold text-brand-ink">0</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-100 px-3 py-3">
+                        <p class="text-slate-500">Lainnya</p>
+                        <p id="countOther" class="mt-1.5 text-base font-extrabold text-brand-ink">0</p>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <!-- Items List -->
+        <section class="mb-4">
+            <div class="glass-panel rounded-[26px] border border-white/70 p-3 shadow-soft">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold uppercase tracking-[0.24em] text-brand-ocean/70">Sesi Aktif</p>
+                        <p id="sessionMetaLabel" class="mt-1 text-sm font-semibold text-brand-ink">Belum ada sesi</p>
+                    </div>
+                    <div class="flex shrink-0 gap-2">
+                        <button id="btnToggleAllSessions" type="button"
+                            class="min-h-11 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-brand-ink transition active:scale-[0.99]">Semua Sesi</button>
+                        <button id="btnNewSession" type="button"
+                            class="min-h-11 rounded-2xl bg-brand-ocean px-4 py-2 text-[11px] font-bold text-white transition active:scale-[0.99]">Sesi Baru</button>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label class="block">
+                        <span class="mb-2 block px-1 text-xs font-semibold text-slate-500">Pilih sesi</span>
+                        <select id="sessionSelect"
+                            class="min-h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-brand-ink outline-none focus:border-brand-ocean/40">
+                        </select>
+                    </label>
+                </div>
+                <div class="mt-3 grid grid-cols-2 gap-2">
+                    <button id="btnRenameSession" type="button"
+                        class="min-h-11 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-brand-ink transition active:scale-[0.99]">Rename Sesi</button>
+                    <button id="btnDeleteSession" type="button"
+                        class="min-h-11 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700 transition active:scale-[0.99]">Hapus Sesi</button>
+                </div>
+            </div>
+        </section>
+
         <section class="mb-6">
-            <div class="flex items-center justify-between mb-3">
-                <h2 class="text-lg font-semibold">📋 Resi Terscan</h2>
-                <div class="text-sm text-gray-500" id="itemsCountLabel">0</div>
+            <div class="mb-3 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-[0.24em] text-brand-ocean/70">Riwayat Scan</p>
+                    <h2 class="text-lg font-extrabold text-brand-ink">Resi tersimpan</h2>
+                </div>
+                <div
+                    class="rounded-full bg-white/80 px-3 py-2 text-sm font-bold text-brand-ink shadow-sm ring-1 ring-slate-200/70"
+                    id="itemsCountLabelBadge">0 item</div>
             </div>
-            <div id="itemsList" class="space-y-2">
-                <div id="emptyState" class="text-center text-gray-500 py-8 bg-white rounded-lg shadow">Belum ada paket
-                    yang terscan. Mulai scan resi untuk menambahkan paket.</div>
+            <div class="glass-panel rounded-[28px] border border-white/70 p-3 shadow-soft">
+                <p class="px-2 pb-3 text-sm font-semibold text-slate-500">Total resi: <span id="itemsCountLabel"
+                        class="text-brand-ink">0</span></p>
+                <div class="mb-3 grid gap-2">
+                    <label class="relative block">
+                        <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-400">Cari</span>
+                        <input id="searchResiInput" type="search" inputmode="search" autocomplete="off"
+                            placeholder="Cari nomor resi atau ekspedisi"
+                            class="min-h-11 w-full rounded-2xl border border-slate-200 bg-white pl-14 pr-4 text-sm font-semibold text-brand-ink outline-none ring-0 placeholder:font-normal placeholder:text-slate-400 focus:border-brand-ocean/40">
+                    </label>
+                    <p id="searchResultLabel" class="px-2 text-xs font-semibold text-slate-500">Menampilkan semua resi.</p>
+                </div>
+                <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <button id="btnDownloadTXT"
+                        class="min-h-11 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-brand-ink transition active:scale-[0.99]">Download TXT</button>
+                    <button id="btnDownloadCSV"
+                        class="min-h-11 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-brand-ink transition active:scale-[0.99]">Download CSV</button>
+                    <button id="btnCopySummary"
+                        class="min-h-11 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-brand-ink transition active:scale-[0.99]">Copy Ringkas</button>
+                    <button id="btnCopyResi"
+                        class="min-h-11 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-brand-ink transition active:scale-[0.99]">Copy Resi</button>
+                </div>
+                <div id="actionToastContainer" class="mb-3 min-h-6"></div>
+                <div id="itemsList" class="max-h-[52vh] space-y-2 overflow-y-auto pr-1">
+                    <div id="emptyState"
+                        class="rounded-[22px] border border-dashed border-slate-300 bg-white/70 px-5 py-10 text-center">
+                        <div
+                            class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-mint text-2xl">
+                            📋
+                        </div>
+                        <p class="text-base font-bold text-brand-ink">Belum ada paket yang terscan</p>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-500">Mulai dengan mengarahkan barcode resi ke
+                            area scan untuk menambahkan paket pertama.</p>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-center justify-between gap-3">
+                    <p id="itemsRenderLabel" class="px-2 text-xs font-semibold text-slate-500">Menampilkan 0 resi.</p>
+                    <button id="btnShowMoreItems" type="button"
+                        class="hidden min-h-11 rounded-2xl border border-slate-200 bg-white px-4 py-2 text-[11px] font-bold text-brand-ink transition active:scale-[0.99]">Tampilkan lagi</button>
+                </div>
             </div>
         </section>
-
     </main>
 
-    <!-- Footer Buttons -->
-    <footer class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-2">
-        <div class="flex gap-2 max-w-md mx-auto">
-            <button id="btnReset"
-                class="flex-1 bg-red-500 text-white py-2 rounded-lg font-semibold text-sm">Bersihkan</button>
-            <button id="btnDummy"
-                class="flex-1 bg-gray-500 text-white py-2 rounded-lg font-semibold text-sm">Dummy</button>
-            <button id="btnSendWA" class="flex-1 bg-green-600 text-white py-2 rounded-lg font-semibold text-sm">Kirim
+    <footer class="fixed bottom-0 left-0 right-0 z-30 px-4 pb-4 pt-2">
+        <div
+            class="glass-panel mx-auto flex max-w-md gap-2 rounded-[26px] border border-white/70 p-3 shadow-soft">
+            <button id="btnSendWA"
+                class="min-h-11 w-full rounded-2xl bg-emerald-600 px-3 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition active:scale-[0.99]">Kirim
                 WA</button>
         </div>
     </footer>
 
-    <!-- ZXing fallback (untuk barcode 1D/Code128 jika native BarcodeDetector tidak tersedia) -->
+    <div id="resetModal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4">
+        <div
+            class="modal-surface w-full max-w-md rounded-[28px] bg-white p-5 shadow-2xl ring-1 ring-slate-200">
+            <p class="text-[11px] font-bold uppercase tracking-[0.24em] text-rose-500">Konfirmasi</p>
+            <h3 class="mt-2 text-lg font-extrabold text-brand-ink">Hapus data sesi aktif?</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">Semua riwayat resi dan statistik pada sesi yang sedang dipilih akan direset. Kamera tetap aktif setelah data dihapus.</p>
+            <div class="mt-5 flex gap-3">
+                <button id="btnCancelReset"
+                    class="min-h-11 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-600 transition active:scale-[0.99]">Batal</button>
+                <button id="btnConfirmReset"
+                    class="min-h-11 flex-1 rounded-2xl bg-rose-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-rose-500/20 transition active:scale-[0.99]">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="waModal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4">
+        <div
+            class="modal-surface w-full max-w-md rounded-[28px] bg-white p-5 shadow-2xl ring-1 ring-slate-200">
+            <p class="text-[11px] font-bold uppercase tracking-[0.24em] text-emerald-600">Konfirmasi Kirim</p>
+            <h3 class="mt-2 text-lg font-extrabold text-brand-ink">Kirim ringkasan scan ke WhatsApp?</h3>
+            <div class="wa-summary-card mt-4 rounded-[22px] bg-slate-50 p-4 text-sm text-slate-600">
+                <p class="font-bold text-brand-ink">Total paket: <span id="waModalTotal">0</span></p>
+                <div class="mt-3 grid grid-cols-2 gap-2 text-xs font-semibold">
+                    <div class="wa-summary-chip rounded-2xl bg-white px-3 py-2">Shopee: <span id="waModalShopee">0</span></div>
+                    <div class="wa-summary-chip rounded-2xl bg-white px-3 py-2">JNE: <span id="waModalJNE">0</span></div>
+                    <div class="wa-summary-chip rounded-2xl bg-white px-3 py-2">J&amp;T: <span id="waModalJNT">0</span></div>
+                    <div class="wa-summary-chip rounded-2xl bg-white px-3 py-2">Lainnya: <span id="waModalOther">0</span></div>
+                </div>
+                <p id="waModalFileInfo" class="mt-3 text-xs leading-relaxed text-slate-500">File .txt akan dicoba ikut dibagikan jika browser mendukung.</p>
+            </div>
+            <div class="mt-5 flex gap-3">
+                <button id="btnCancelWA"
+                    class="min-h-11 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-600 transition active:scale-[0.99]">Batal</button>
+                <button id="btnConfirmWA"
+                    class="min-h-11 flex-1 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition active:scale-[0.99]">Kirim</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="renameSessionModal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/45 p-4">
+        <div
+            class="modal-surface w-full max-w-md rounded-[28px] bg-white p-5 shadow-2xl ring-1 ring-slate-200">
+            <p class="text-[11px] font-bold uppercase tracking-[0.24em] text-brand-ocean/70">Rename Sesi</p>
+            <h3 class="mt-2 text-lg font-extrabold text-brand-ink">Ubah nama sesi aktif</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-500">Masukkan nama baru untuk sesi yang sedang dipilih.</p>
+            <form id="renameSessionForm" class="mt-4">
+                <label class="block">
+                    <span class="mb-2 block px-1 text-xs font-semibold text-slate-500">Nama sesi</span>
+                    <input id="renameSessionInput" type="text" autocomplete="off" maxlength="60"
+                        class="min-h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-brand-ink outline-none focus:border-brand-ocean/40"
+                        placeholder="Contoh: Sesi Pagi">
+                </label>
+                <div class="mt-5 flex gap-3">
+                    <button id="btnCancelRenameSession" type="button"
+                        class="min-h-11 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-600 transition active:scale-[0.99]">Batal</button>
+                    <button id="btnConfirmRenameSession" type="submit"
+                        class="min-h-11 flex-1 rounded-2xl bg-brand-ocean px-4 py-3 text-sm font-bold text-white shadow-lg shadow-brand-ocean/20 transition active:scale-[0.99]">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script src="https://unpkg.com/@zxing/browser@0.0.9/umd/index.min.js"></script>
     <script src="app.js" type="module"></script>
+    <script>
+        const syncStatMirrors = () => {
+            const total = document.getElementById('itemsCountLabel');
+            const badge = document.getElementById('itemsCountLabelBadge');
+
+            if (total && badge) {
+                badge.textContent = `${total.textContent} item`;
+            }
+        };
+
+        window.addEventListener('load', () => {
+            syncStatMirrors();
+
+            const observedIds = ['itemsCountLabel'];
+            const observer = new MutationObserver(syncStatMirrors);
+
+            observedIds.forEach((id) => {
+                const element = document.getElementById(id);
+                if (element) {
+                    observer.observe(element, { childList: true, subtree: true, characterData: true });
+                }
+            });
+        });
+    </script>
 </body>
 
 </html>
